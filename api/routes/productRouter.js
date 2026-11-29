@@ -1,122 +1,69 @@
-const express = require('express');   // imports express package so that we can use the its methods
-const router = express.Router();      // creates a seperate router for its category-related APIs
-const Category = require('../models/categoryModel');  // it imports categoryModel which we created in models folder 
+const express = require("express");
+const router = express.Router();
+const Product = require("../models/productModel");
 
-
-// 1. Fetch all categories
-router.get('/', async (req, res) => {
-    try {
-        const allCategories = await Category.find();
-
-        if (allCategories.length === 0) {
-            return res.json({
-                message: "No categories found"
-            });
-        }
-
-        res.send(allCategories);
-
-    } catch (err) {
-        res.status(500).json({
-            message: err.message
-        });
-    }
+// ADD NEW PRODUCT
+router.post("/", async (req, res) => {
+  try {
+    const newProduct = await Product.create(req.body);
+    res.status(201).json({ message: "Product added!", product: newProduct });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
 });
 
-// 2. Fetch category by ID
-router.get('/:id', async (req, res) => {
-    try {
-        const category = await Category.findById(req.params.id);
-
-        if (!category) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
-        }
-
-        res.json(category);
-
-    } catch (err) {
-        res.status(500).json({
-            message: err.message
-        });
-    }
+// GET ALL PRODUCTS
+router.get("/", async (req, res) => {
+  try {
+    const products = await Product.find();
+    res.status(200).json(products);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
-// 3. Create a new category
-router.post('/', async (req, res) => {
-    try {
-        const { category_name, description } = req.body;
-
-        const newCategory = await Category.create({
-            category_name,
-            description
-        });
-
-        res.status(201).json(newCategory);
-
-    } catch (err) {
-        res.status(500).json({
-            message: err.message
-        });
+// GET A PARTICULAR PRODUCT
+router.get("/:id", async (req, res) => {
+  try {
+    const product = await Product.findById(req.params.id);
+    if(!product){
+        return res.status(404).json({message: "Product not found"});
     }
+    res.status(200).json(product);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
-// 4. Update category by ID
-router.put('/:id', async (req, res) => {
-    try {
-        const { category_name, description } = req.body;
 
-        const updatedCategory = await Category.findByIdAndUpdate(
-            req.params.id,
-            {
-                category_name,
-                description
-            },
-            { new: true, runValidators: true }
-        );
-
-        if (!updatedCategory) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
-        }
-
-        res.json({
-            message: "Category updated successfully",
-            category: updatedCategory
-        });
-
-    } catch (err) {
-        res.status(500).json({
-            message: err.message
-        });
+// UPDATE PRODUCT BY ID
+router.put("/:id", async (req, res) => {
+  try {
+    const updatedProduct = await Product.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true } // it returns updated data
+    );
+    if (!updatedProduct) {
+      return res.status(404).json({ message: "Product not found" });
     }
+    res.status(200).json(updatedProduct);
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
 });
 
-// 5. Delete category by ID
-router.delete('/:id', async (req, res) => {
-    try {
-        const deletedCategory = await Category.findByIdAndDelete(
-            req.params.id
-        );
-
-        if (!deletedCategory) {
-            return res.status(404).json({
-                message: "Category not found"
-            });
-        }
-
-        res.json({
-            message: "Category deleted successfully",
-            category: deletedCategory
-        });
-
-    } catch (err) {
-        res.status(500).json({
-            message: err.message
-        });
+// DELETE PRODUCT BY ID
+router.delete("/:id", async (req, res) => {
+  try {
+    const deleted = await Product.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Product not found" });
     }
+    res.status(200).json({ message: "Product deleted!" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
 module.exports = router;
