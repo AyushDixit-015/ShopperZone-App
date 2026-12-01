@@ -7,12 +7,15 @@ const user = require('./routes/userRouter');
 const auth = require('./routes/authRouter');
 const product = require('./routes/productRouter');
 
-const mongoose = require('mongoose')
-const mongodb = process.env.MONGODB_URI
+const mongoose = require('mongoose');
+const mongodb = process.env.MONGODB_URI;
 
-mongoose.connect(mongodb).then(() => console.log('Connected!'))
+mongoose.connect(mongodb).then(() => console.log('Connected!'));
 
-app.use(express.json())
+const cors = require("cors");
+app.use(cors());
+
+app.use(express.json());
 
 app.get('/', (req, res) => {
     res.send('Hello from the home page')
