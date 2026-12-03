@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/userModel');
+const authenticate = require('../middleware/authenticate');
 
 //Fetch all users
 router.get('/', async (req, res) => {
@@ -41,7 +42,7 @@ router.get('/:id', async (req, res) => {
 });
 
 //Create a new user
-router.post('/', async (req, res) => {
+router.post('/', authenticate, async (req, res) => {
   try {
     const { first_name, last_name, email, password, mobile, address, role } = req.body;
 
@@ -67,7 +68,7 @@ router.post('/', async (req, res) => {
 });
 
 //Update user by ID
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticate, async (req, res) => {
   try {
     const { first_name, last_name, email, mobile, address, role } = req.body;
 
@@ -109,7 +110,7 @@ router.put('/:id', async (req, res) => {
 });
 
 //Delete user by ID
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticate, async (req, res) => {
   try {
     const deletedUser = await User.findByIdAndDelete(req.params.id).select('-password');
 

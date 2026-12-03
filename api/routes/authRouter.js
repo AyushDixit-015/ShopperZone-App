@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/userModel');
+const jwt = require('jsonwebtoken');
 
 router.post('/new', async (req, res) => {
   const { first_name, last_name, email, password, mobile, address } = req.body;
@@ -67,8 +68,20 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    const token = jwt.sign(
+      {
+        userId: user._id,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        role: user.role,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
     res.status(200).json({
       message: 'Login successful',
+      token,
       user: {
         _id: user._id,
         first_name: user.first_name,
@@ -80,6 +93,7 @@ router.post('/login', async (req, res) => {
         orderCount: user.orderCount,
       },
     });
+    
   } catch (err) {
     res.status(400).json({
       message: err.message,

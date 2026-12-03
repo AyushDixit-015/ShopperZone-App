@@ -1,9 +1,10 @@
 const express = require("express");
 const router = express.Router();
 const Product = require("../models/productModel");
+const authenticate = require("../middleware/authenticate");
 
 // ADD NEW PRODUCT
-router.post("/", async (req, res) => {
+router.post("/", authenticate, async (req, res) => {
   try {
     const newProduct = await Product.create(req.body);
     res.status(201).json({ message: "Product added!", product: newProduct });
@@ -37,7 +38,7 @@ router.get("/:id", async (req, res) => {
 
 
 // UPDATE PRODUCT BY ID
-router.put("/:id", async (req, res) => {
+router.put("/:id", authenticate, async (req, res) => {
   try {
     const updatedProduct = await Product.findByIdAndUpdate(
       req.params.id,
@@ -54,7 +55,7 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE PRODUCT BY ID
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authenticate, async (req, res) => {
   try {
     const deleted = await Product.findByIdAndDelete(req.params.id);
     if (!deleted) {
