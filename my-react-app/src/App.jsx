@@ -1,32 +1,34 @@
-import React, { useState } from 'react'
-import {Routes,Route} from 'react-router-dom'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import Home from './Home'
+import React from 'react'
+import './App.css'
+import { Routes, Route } from 'react-router-dom'
+
+import Navbar from './Components/Navbar'
+import Footer from './Components/Footer'
+
+import Home from './pages/Home'
+import Shop from './pages/Shop'
+
 import About from './About'
-import PageNotFound from './PageNotFound'
-import Navbar from './Navbar'
 import Product from './Product'
 import Dashboard from './Dashboard'
-import Profile from './Dashboard/Profile'
-import Settings from './Dashboard/Settings'
+import PageNotFound from './PageNotFound'
 
 function App() {
   return (
-    <React.Fragment>
-      <Navbar/>
+    <>
+      <Navbar />
+
       <Routes>
-        <Route path='/' element={<Home/>} />
-        <Route path='/about' element={<About/>} />
-        <Route path='/product/:id' element={<Product/>} />
-        <Route path='/dashboard' element={<Dashboard/>}>
-          <Route path='profile' element={<Profile/>} />
-          <Route path='settings' element={<Settings/>} />
-        </Route>
-        <Route path='*' element={<PageNotFound/>} />
+        <Route path="/" element={<Home />} />
+        <Route path="/shop" element={<Shop />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/product/:id" element={<Product />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="*" element={<PageNotFound />} />
       </Routes>
-    </React.Fragment>
+
+      <Footer />
+    </>
   )
 }
 
