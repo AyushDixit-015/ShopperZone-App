@@ -1,5 +1,14 @@
 const User = require('../models/userModel');
 const jwt = require('jsonwebtoken');
+const nodemailer = require('nodemailer');
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
 
 const register = async (req, res) => {
   const { first_name, last_name, email, password, mobile, address } = req.body;
@@ -24,6 +33,25 @@ const register = async (req, res) => {
 
     const result = await newUser.save();
 
+    // Send registration confirmation email
+    try {
+      await transporter.sendMail({
+        from: `"ShopperZone" <${process.env.EMAIL_USER}>`,
+        to: result.email,
+        subject: 'Welcome to ShopperZone!',
+        html: `
+          <h2>Welcome to ShopperZone!</h2>
+          <p>Hi ${result.first_name},</p>
+          <p>Thank you for registering with us. Your account has been created successfully.</p>
+          <p><strong>Registered Email:</strong> ${result.email}</p>
+          <br>
+          <p>Regards,<br>Team ShopperZone</p>
+        `,
+      });
+    } catch (mailErr) {
+      console.error('Error sending registration email:', mailErr.message);
+    }
+
     res.status(201).json({
       message: 'Registration successful',
       user: {
@@ -42,7 +70,7 @@ const register = async (req, res) => {
       message: err.message,
     });
   }
-}
+};
 
 const login = async (req, res) => {
   try {
@@ -89,15 +117,14 @@ const login = async (req, res) => {
         orderCount: user.orderCount,
       },
     });
-    
   } catch (err) {
     res.status(400).json({
       message: err.message,
     });
   }
-}
+};
 
 module.exports = {
-    register,
-    login
+  register,
+  login,
 };

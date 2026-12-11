@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function Footer() {
   return (
     <footer className="footer" id="footer">
@@ -20,7 +22,7 @@ function Footer() {
 
         <div className="footer-column">
           <h3>Company</h3>
-          <a href="#">About Us</a>
+          <Link to="/about">About Us</Link>
           <a href="#">Blogs</a>
           <a href="#">Loyalty Points</a>
           <a href="#">Gift Cards</a>

@@ -12,6 +12,7 @@ import About from './About'
 import Product from './Product'
 import Dashboard from './Dashboard'
 import PageNotFound from './PageNotFound'
+import Auth from './pages/Auth';
 
 function App() {
   return (
@@ -25,6 +26,8 @@ function App() {
         <Route path="/product/:id" element={<Product />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="*" element={<PageNotFound />} />
+        <Route path="/login" element={<Auth mode="login" />} />
+        <Route path="/register" element={<Auth mode="register" />} />
       </Routes>
 
       <Footer />

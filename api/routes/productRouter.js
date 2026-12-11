@@ -10,7 +10,7 @@ const {
 } = require("../controllers/productController");
 
 router.post("/", authenticate, createProduct);
-router.get("/", authenticate, getProducts);
+router.get("/", getProducts);
 router.get("/:id", getProductById);
 router.put("/:id", authenticate, updateProduct);
 router.delete("/:id", authenticate, deleteProduct);
