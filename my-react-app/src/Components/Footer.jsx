@@ -1,56 +1,49 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom';
 
 function Footer() {
   return (
     <footer className="footer" id="footer">
-
       <div className="footer-container">
-
         <div className="footer-brand">
           <h2>Shopper<span>Zone</span></h2>
           <p>Your style, your choice, your identity.</p>
 
-          <h4>Keep in touch with us</h4>
+          <h4>Curated Fashion, Everyday Comfort</h4>
+          <p className="footer-contact-note">
+            Questions? Reach us at support@shopperzone.in
+          </p>
+        </div>
 
-          <div className="social-icons">
-            <a href="#">Facebook</a>
-            <a href="#">Instagram</a>
-            <a href="#">YouTube</a>
-            <a href="#">Pinterest</a>
-          </div>
+        <div className="footer-column">
+          <h3>Shop</h3>
+          <Link to="/shop">All Collections</Link>
+          <Link to="/shop/category/Women's%20Fashion">Women&apos;s Fashion</Link>
+          <Link to="/shop/category/Men's%20Fashion">Men&apos;s Fashion</Link>
+          <Link to="/shop/category/Kids'%20Fashion">Kids&apos; Fashion</Link>
+        </div>
+
+        <div className="footer-column">
+          <h3>Account</h3>
+          <Link to="/dashboard">My Profile</Link>
+          <Link to="/dashboard?tab=orders">My Orders</Link>
+          <Link to="/dashboard?tab=wishlist">Wishlist</Link>
+          <Link to="/cart">Shopping Cart</Link>
         </div>
 
         <div className="footer-column">
           <h3>Company</h3>
           <Link to="/about">About Us</Link>
-          <a href="#">Blogs</a>
-          <a href="#">Loyalty Points</a>
-          <a href="#">Gift Cards</a>
+          <Link to="/checkout">Checkout</Link>
+          <Link to="/login">Sign In</Link>
+          <Link to="/register">Create Account</Link>
         </div>
-
-        <div className="footer-column">
-          <h3>Policies</h3>
-          <a href="#">Privacy Policy</a>
-          <a href="#">Terms & Conditions</a>
-          <a href="#">FAQs</a>
-        </div>
-
-        <div className="footer-column">
-          <h3>Help & Support</h3>
-          <a href="#">Contact Us</a>
-          <a href="#">Track Order</a>
-          <a href="#">Payment Methods</a>
-          <a href="#">Shipping Information</a>
-        </div>
-
       </div>
 
       <div className="footer-bottom">
         <p>© 2026 ShopperZone. All Rights Reserved.</p>
       </div>
-
     </footer>
-  )
+  );
 }
 
-export default Footer
+export default Footer;

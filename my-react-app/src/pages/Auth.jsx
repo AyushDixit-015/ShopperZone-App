@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3500';
+import { API_BASE } from '../utils/storeHelpers';
 
 function Auth({ mode = 'login' }) {
   const [isRegister, setIsRegister] = useState(mode === 'register');
@@ -16,12 +15,6 @@ function Auth({ mode = 'login' }) {
   const [message, setMessage] = useState('');
 
   const navigate = useNavigate();
-
-  useEffect(() => {
-    setIsRegister(mode === 'register');
-    setError('');
-    setMessage('');
-  }, [mode]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -65,6 +58,7 @@ function Auth({ mode = 'login' }) {
       if (data.user) {
         localStorage.setItem('user', JSON.stringify(data.user));
         window.dispatchEvent(new Event('storage'));
+        window.dispatchEvent(new Event('cartUpdated'));
       }
 
       if (isRegister) {
