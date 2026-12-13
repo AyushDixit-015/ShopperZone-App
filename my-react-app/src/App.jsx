@@ -14,6 +14,7 @@ import Dashboard from './Dashboard';
 import PageNotFound from './PageNotFound';
 import Auth from './pages/Auth';
 import CategoryProducts from './pages/CategoryProducts';
+import AdminDashboard from './AdminDashboard/AdminDashboard';
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
           <Route path="/register" element={<Auth key="register" mode="register" />} />
           <Route path="/shop/category/:categoryName" element={<CategoryProducts />} />
           <Route path="*" element={<PageNotFound />} />
+          <Route path="/admin" element={<AdminDashboard />} />
         </Routes>
       </div>
 
