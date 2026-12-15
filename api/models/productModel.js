@@ -5,10 +5,12 @@ const productSchema = new mongoose.Schema(
     name: {
       type: String,
       required: true,
+      trim: true,
     },
     category: {
       type: String,
       required: true,
+      trim: true,
     },
     sizes: {
       type: [String],
@@ -17,6 +19,7 @@ const productSchema = new mongoose.Schema(
     color: {
       type: String,
       required: true,
+      trim: true,
     },
     price: {
       type: Number,
@@ -27,6 +30,10 @@ const productSchema = new mongoose.Schema(
       default: 10,
     },
     imageUrl: {
+      type: String,
+      default: "",
+    },
+    cloudinaryId: {
       type: String,
       default: "",
     },
