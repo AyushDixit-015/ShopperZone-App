@@ -5,7 +5,7 @@ import shoesImage from '../assets/categories/Shoes.jpg';
 import handbagsImage from '../assets/categories/Handbags.jpg';
 import accessoriesImage from '../assets/categories/Accessories.jpg';
 
-export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3500';
+export const API_BASE = import.meta.env.VITE_API_URL || 'https://shopperzone-app.vercel.app';
 
 export const CATEGORIES = [
   { name: "Women's Fashion", slug: 'women', image: womenImage },

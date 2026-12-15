@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3500';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://shopperzone-app.vercel.app';
 
 function getAuthHeaders() {
   const token = localStorage.getItem('token');
