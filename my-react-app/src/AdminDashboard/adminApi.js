@@ -1,9 +1,9 @@
 const API_BASE = import.meta.env.VITE_API_URL || 'https://shopperzone-app.vercel.app';
 
-function getAuthHeaders() {
+function getAuthHeaders(isFormData = false) {
   const token = localStorage.getItem('token');
   return {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }
@@ -25,19 +25,21 @@ export async function fetchProducts() {
 }
 
 export async function createProduct(payload) {
+  const isFormData = payload instanceof FormData;
   const res = await fetch(`${API_BASE}/api/products`, {
     method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
+    headers: getAuthHeaders(isFormData),
+    body: isFormData ? payload : JSON.stringify(payload),
   });
   return parseResponse(res, 'Failed to create product');
 }
 
 export async function updateProduct(id, payload) {
+  const isFormData = payload instanceof FormData;
   const res = await fetch(`${API_BASE}/api/products/${id}`, {
     method: 'PUT',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
+    headers: getAuthHeaders(isFormData),
+    body: isFormData ? payload : JSON.stringify(payload),
   });
   return parseResponse(res, 'Failed to update product');
 }
