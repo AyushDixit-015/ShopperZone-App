@@ -33,8 +33,8 @@ function App() {
           <Route path="/login" element={<Auth key="login" mode="login" />} />
           <Route path="/register" element={<Auth key="register" mode="register" />} />
           <Route path="/shop/category/:categoryName" element={<CategoryProducts />} />
-          <Route path="*" element={<PageNotFound />} />
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="*" element={<PageNotFound />} />
         </Routes>
       </div>
 
