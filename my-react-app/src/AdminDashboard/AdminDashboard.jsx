@@ -27,6 +27,14 @@ function AdminDashboard() {
 
   const token = localStorage.getItem('token');
 
+  let currentUser = null;
+  try {
+    currentUser = JSON.parse(localStorage.getItem('user') || 'null');
+  } catch {
+    currentUser = null;
+  }
+  const isAdminUser = currentUser?.role === 'admin';
+
   const loadAll = async () => {
     try {
       setLoading(true);
@@ -57,12 +65,12 @@ function AdminDashboard() {
   };
 
   useEffect(() => {
-    if (!token) {
+    if (!token || !isAdminUser) {
       setLoading(false);
       return;
     }
     loadAll();
-  }, [token]);
+  }, [token, isAdminUser]);
 
   useEffect(() => {
     if (!notice) return;
@@ -148,6 +156,24 @@ function AdminDashboard() {
             onClick={() => navigate('/login')}
           >
             Go to Login
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (!isAdminUser) {
+    return (
+      <section className="admin-section">
+        <div className="cart-empty-card">
+          <h2>Access Denied</h2>
+          <p>Only admin accounts can access the Admin Dashboard.</p>
+          <button
+            type="button"
+            className="auth-btn"
+            onClick={() => navigate('/shop')}
+          >
+            Back to Shop
           </button>
         </div>
       </section>

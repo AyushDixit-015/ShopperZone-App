@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const authenticate = require('../middleware/authenticate');
+const { authenticate, isAdmin } = require('../middleware/authenticate');
 const { allUsers, getUser, createUser, updateUser, deleteUser } = require('../controllers/userController');
 
 //Fetch all users

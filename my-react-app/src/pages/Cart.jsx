@@ -10,35 +10,7 @@ function Cart() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')));
-  const [busyKey, setBusyKey] = useState('');
   const [error, setError] = useState('');
-
-  const fetchCart = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
-
-    try {
-      setLoading(true);
-      setError('');
-
-      const res = await fetch(`${API_BASE}/api/cart`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || 'Failed to load cart');
-      }
-
-      setItems(Array.isArray(data.items) ? data.items : []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -82,6 +54,11 @@ function Cart() {
       : {};
   };
 
+  const matchesItem = (a, b) =>
+    getProductId(a) === getProductId(b) &&
+    (a.size || '') === (b.size || '') &&
+    (a.color || '') === (b.color || '');
+
   const handleUpdateQty = async (item, nextQty) => {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -90,12 +67,19 @@ function Cart() {
     }
 
     const productId = getProductId(item);
-    const key = `${productId}-${item.size || ''}-${item.color || ''}`;
+    const previousItems = items;
+
+    const optimisticItems =
+      nextQty <= 0
+        ? items.filter((it) => !matchesItem(it, item))
+        : items.map((it) =>
+            matchesItem(it, item) ? { ...it, quantity: nextQty } : it
+          );
+
+    setItems(optimisticItems);
+    setError('');
 
     try {
-      setBusyKey(key);
-      setError('');
-
       const res = await fetch(`${API_BASE}/api/cart/update`, {
         method: 'PUT',
         headers: {
@@ -115,12 +99,13 @@ function Cart() {
         throw new Error(data.message || 'Failed to update cart');
       }
 
-      await fetchCart();
+      if (Array.isArray(data.items)) {
+        setItems(data.items);
+      }
       window.dispatchEvent(new Event('cartUpdated'));
     } catch (err) {
+      setItems(previousItems);
       setError(err.message);
-    } finally {
-      setBusyKey('');
     }
   };
 
@@ -184,7 +169,6 @@ function Cart() {
               const prod = getProductDetails(item);
               const productId = getProductId(item);
               const key = `${productId}-${item.size || ''}-${item.color || ''}-${idx}`;
-              const busy = busyKey === `${productId}-${item.size || ''}-${item.color || ''}`;
               const unitPrice = Number(item.price ?? prod.price ?? 0);
               const qty = Number(item.quantity || 1);
               const imgSrc = getProductImage(prod);
@@ -222,7 +206,6 @@ function Cart() {
                     <div className="qty-stepper">
                       <button
                         type="button"
-                        disabled={busy}
                         onClick={() => handleUpdateQty(item, qty - 1)}
                         aria-label="Decrease quantity"
                       >
@@ -231,7 +214,6 @@ function Cart() {
                       <span>{qty}</span>
                       <button
                         type="button"
-                        disabled={busy}
                         onClick={() => handleUpdateQty(item, qty + 1)}
                         aria-label="Increase quantity"
                       >
@@ -246,7 +228,6 @@ function Cart() {
                     <button
                       type="button"
                       className="cart-remove-btn"
-                      disabled={busy}
                       onClick={() => handleUpdateQty(item, 0)}
                     >
                       Remove
