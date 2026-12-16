@@ -36,7 +36,7 @@ const orderSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ['Placed', 'Shipped', 'Delivered'],
+      enum: ['Placed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
       default: 'Placed',
     },
     invoiceNumber: {
