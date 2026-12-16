@@ -31,7 +31,7 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['Pending', 'Paid (Simulated)'],
+      enum: ['Pending', 'Pending (COD)', 'Paid (Simulated)'],
       default: 'Paid (Simulated)',
     },
     orderStatus: {

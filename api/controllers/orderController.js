@@ -91,12 +91,15 @@ const placeOrder = async (req, res) => {
       };
     });
 
+    const isCod = /Payment:\s*Cash on Delivery/i.test(shippingAddress);
+    const paymentStatus = isCod ? 'Pending (COD)' : 'Paid (Simulated)';
+
     const newOrder = await Order.create({
       userId,
       items: orderItems,
       shippingAddress: shippingAddress.trim(),
       totalAmount,
-      paymentStatus: 'Paid (Simulated)',
+      paymentStatus,
       orderStatus: 'Placed',
       invoiceNumber: `INV-${Date.now()}`,
     });
