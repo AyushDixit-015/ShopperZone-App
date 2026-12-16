@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProductCard from './Components/ProductCard';
 import { API_BASE, CATEGORIES, getWishlist } from './utils/storeHelpers';
+import { downloadOrderInvoicePdf } from './utils/invoicePdf';
 
 const EMPTY_PRODUCT_FORM = {
   name: '',
-  category: "Women's Fashion",
+  category: "Women",
   sizes: 'S, M, L, XL',
   color: '',
   price: '',
@@ -448,6 +449,21 @@ function Dashboard() {
                       </span>
                     </div>
                   ))}
+                </div>
+
+                <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="secondary-action-btn"
+                    onClick={() =>
+                      downloadOrderInvoicePdf(
+                        order,
+                        [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Customer'
+                      )
+                    }
+                  >
+                    Download Invoice (PDF)
+                  </button>
                 </div>
               </div>
             ))}

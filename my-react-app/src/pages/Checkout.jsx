@@ -1,3 +1,4 @@
+import { downloadOrderInvoicePdf } from '../utils/invoicePdf';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -90,6 +91,39 @@ function Checkout() {
             Your order has been placed and your invoice has been generated.
           </p>
 
+          <div className="order-success-actions">
+            <button
+              type="button"
+              className="auth-btn"
+              onClick={() =>
+                downloadOrderInvoicePdf(
+                  placedOrder,
+                  fullName.trim() ||
+                    [storedUser?.first_name, storedUser?.last_name]
+                      .filter(Boolean)
+                      .join(' ') ||
+                    'Customer'
+                )
+              }
+            >
+              Download Invoice (PDF)
+            </button>
+            <button
+              type="button"
+              className="secondary-action-btn"
+              onClick={() => navigate('/dashboard?tab=orders')}
+            >
+              View My Orders
+            </button>
+            <button
+              type="button"
+              className="secondary-action-btn"
+              onClick={() => navigate('/shop')}
+            >
+              Continue Shopping
+            </button>
+          </div>
+
           <div className="invoice-meta-grid">
             <div>
               <span>Invoice Number</span>
@@ -112,23 +146,6 @@ function Checkout() {
           <div className="invoice-address-box">
             <strong>Shipping To:</strong>
             <p>{placedOrder.shippingAddress}</p>
-          </div>
-
-          <div className="order-success-actions">
-            <button
-              type="button"
-              className="auth-btn"
-              onClick={() => navigate('/dashboard?tab=orders')}
-            >
-              View My Orders
-            </button>
-            <button
-              type="button"
-              className="secondary-action-btn"
-              onClick={() => navigate('/shop')}
-            >
-              Continue Shopping
-            </button>
           </div>
         </div>
       </section>
