@@ -5,6 +5,7 @@ import {
   API_BASE,
   CATEGORIES,
   matchesSelectedCategory,
+  normalizeSearchText,
 } from '../utils/storeHelpers';
 
 function Shop() {
@@ -49,7 +50,8 @@ function Shop() {
   }, []);
 
   const filteredProducts = useMemo(() => {
-    const q = searchText.trim().toLowerCase();
+    const qRaw = searchText.trim().toLowerCase();
+    const qCompact = normalizeSearchText(searchText);
 
     const list = products.filter((item) => {
       if (!matchesSelectedCategory(item.category, selectedCategory)) {
@@ -65,12 +67,17 @@ function Shop() {
         if (!itemSizes.includes(selectedSize)) return false;
       }
 
-      if (q) {
-        const haystack = [item.name, item.category, item.color]
+      if (qRaw) {
+        const rawHaystack = [item.name, item.category, item.color, item.description]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
-        if (!haystack.includes(q)) return false;
+        const compactHaystack = normalizeSearchText(rawHaystack);
+
+        const matchesRaw = rawHaystack.includes(qRaw);
+        const matchesCompact = qCompact && compactHaystack.includes(qCompact);
+
+        if (!matchesRaw && !matchesCompact) return false;
       }
 
       return true;

@@ -25,6 +25,13 @@ export function normalizeCat(val = '') {
     .replace(/\s+/g, ' ');
 }
 
+export function normalizeSearchText(val = '') {
+  return String(val)
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+
 export function getCategoryGroup(rawCat = '') {
   const c = normalizeCat(rawCat);
   if (!c) return '';
