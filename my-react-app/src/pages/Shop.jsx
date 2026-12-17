@@ -11,19 +11,16 @@ import {
 function Shop() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-
   const searchText = searchParams.get('search') || '';
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedSize, setSelectedSize] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
-
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-
     async function fetchProducts() {
       try {
         setLoading(true);
@@ -62,8 +59,8 @@ function Shop() {
         const itemSizes = Array.isArray(item.sizes)
           ? item.sizes.map((s) => String(s).toUpperCase())
           : String(item.sizes || '')
-              .split(',')
-              .map((s) => s.trim().toUpperCase());
+            .split(',')
+            .map((s) => s.trim().toUpperCase());
         if (!itemSizes.includes(selectedSize)) return false;
       }
 
@@ -94,7 +91,6 @@ function Shop() {
         (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
       );
     }
-
     return list;
   }, [products, searchText, selectedCategory, selectedSize, sortBy]);
 
@@ -143,8 +139,8 @@ function Shop() {
               {searchText.trim()
                 ? `Search Results for "${searchText.trim()}"`
                 : selectedCategory === 'All'
-                ? 'All Products'
-                : selectedCategory}
+                  ? 'All Products'
+                  : selectedCategory}
             </h2>
             {!loading && !error && (
               <p className="products-count-sub">
@@ -213,7 +209,6 @@ function Shop() {
 
         {loading && <p className="status-text">Loading products...</p>}
         {error && <p className="status-text error-text">{error}</p>}
-
         {!loading && !error && filteredProducts.length === 0 && (
           <div className="empty-state-box">
             <p>No products matched your current search or filters.</p>
