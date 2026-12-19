@@ -7,6 +7,12 @@ import {
   getProductImage,
 } from '../utils/storeHelpers';
 
+const NAME_REGEX = /^[A-Za-z\s'-]{2,50}$/;
+const MOBILE_REGEX = /^[6-9]\d{9}$/;
+const PINCODE_REGEX = /^\d{6}$/;
+const CITY_REGEX = /^[A-Za-z\s,.'-]{2,80}$/;
+
+
 function Checkout() {
   const navigate = useNavigate();
 
@@ -99,10 +105,10 @@ function Checkout() {
                 downloadOrderInvoicePdf(
                   placedOrder,
                   fullName.trim() ||
-                    [storedUser?.first_name, storedUser?.last_name]
-                      .filter(Boolean)
-                      .join(' ') ||
-                    'Customer'
+                  [storedUser?.first_name, storedUser?.last_name]
+                    .filter(Boolean)
+                    .join(' ') ||
+                  'Customer'
                 )
               }
             >
@@ -184,20 +190,52 @@ function Checkout() {
     e.preventDefault();
     setError('');
 
-    const addressParts = [
-      fullName.trim(),
-      mobile.trim() ? `Ph: ${mobile.trim()}` : '',
-      street.trim(),
-      city.trim(),
-      pincode.trim() ? `PIN: ${pincode.trim()}` : '',
-      `Payment: ${paymentMethod}`,
-    ].filter(Boolean);
+    const trimmedName = fullName.trim();
+    const trimmedMobile = mobile.trim();
+    const trimmedStreet = street.trim();
+    const trimmedCity = city.trim();
+    const trimmedPincode = pincode.trim();
 
-    const shippingAddress = addressParts.join(', ');
-    if (!street.trim()) {
+    if (!NAME_REGEX.test(trimmedName)) {
+      setError('Full name must contain only letters (2–50 characters).');
+      return;
+    }
+
+    if (!MOBILE_REGEX.test(trimmedMobile)) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    if (!trimmedStreet) {
       setError('Please enter your delivery street address.');
       return;
     }
+
+    if (!CITY_REGEX.test(trimmedCity)) {
+      setError('City and state must contain only letters (no numbers).');
+      return;
+    }
+
+    if (!trimmedCity) {
+      setError('Please enter your city and state.');
+      return;
+    }
+
+    if (!PINCODE_REGEX.test(trimmedPincode)) {
+      setError('Please enter a valid 6-digit pincode.');
+      return;
+    }
+
+    const addressParts = [
+      trimmedName,
+      `Ph: ${trimmedMobile}`,
+      trimmedStreet,
+      trimmedCity,
+      `PIN: ${trimmedPincode}`,
+      `Payment: ${paymentMethod}`,
+    ];
+
+    const shippingAddress = addressParts.join(', ');
 
     try {
       setSubmitting(true);
@@ -249,6 +287,8 @@ function Checkout() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Recipient name"
+                pattern="[A-Za-z\s'\-]{2,50}"
+                title="Only letters, spaces, hyphens, or apostrophes allowed"
                 required
               />
             </div>
@@ -261,6 +301,9 @@ function Checkout() {
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value)}
                 placeholder="10-digit mobile number"
+                pattern="[6-9][0-9]{9}"
+                maxLength={10}
+                title="Enter a valid 10-digit Indian mobile number"
                 required
               />
             </div>
@@ -285,6 +328,8 @@ function Checkout() {
                 id="chk-city"
                 type="text"
                 value={city}
+                pattern="[A-Za-z\s,.'\-]{2,80}"
+                title="City and state should contain only letters"
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. Mumbai, Maharashtra"
                 required
@@ -299,6 +344,9 @@ function Checkout() {
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value)}
                 placeholder="6-digit PIN"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                title="Enter a valid 6-digit pincode"
                 required
               />
             </div>

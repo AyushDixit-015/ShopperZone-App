@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE } from '../utils/storeHelpers';
+
+const NAME_REGEX = /^[A-Za-z\s'-]{2,50}$/;
+const MOBILE_REGEX = /^[6-9]\d{9}$/;
 
 function Auth({ mode = 'login' }) {
   const [isRegister, setIsRegister] = useState(mode === 'register');
@@ -10,43 +13,164 @@ function Auth({ mode = 'login' }) {
   const [password, setPassword] = useState('');
   const [mobile, setMobile] = useState('');
   const [address, setAddress] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
+  const validateRegisterFields = () => {
+    const trimmedFirst = firstName.trim();
+    const trimmedLast = lastName.trim();
+    const trimmedMobile = mobile.trim();
+    const trimmedEmail = email.trim();
+
+    if (!NAME_REGEX.test(trimmedFirst) || !NAME_REGEX.test(trimmedLast)) {
+      setError(
+        'First name and last name must contain only letters (2–50 characters).'
+      );
+      return null;
+    }
+
+    if (!MOBILE_REGEX.test(trimmedMobile)) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return null;
+    }
+
+    if (!trimmedEmail) {
+      setError('Please enter your email address.');
+      return null;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return null;
+    }
+
+    return { trimmedFirst, trimmedLast, trimmedMobile, trimmedEmail };
+  };
+
+  const handleSendOtp = async () => {
+    setError('');
+    setMessage('');
+
+    const valid = validateRegisterFields();
+    if (!valid) return;
+
+    try {
+      setSendingOtp(true);
+      const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: valid.trimmedEmail }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to send OTP');
+      }
+
+      setOtpSent(true);
+      setCooldown(30);
+      setMessage(data.message || '6-digit OTP sent to your email.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setMessage('');
 
-    const endpoint = isRegister ? '/api/auth/new' : '/api/auth/login';
+    if (isRegister) {
+      const valid = validateRegisterFields();
+      if (!valid) return;
 
-    const payload = isRegister
-      ? {
-          first_name: firstName.trim(),
-          last_name: lastName.trim(),
-          email: email.trim(),
-          password,
-          mobile: mobile.trim(),
-          ...(address.trim() ? { address: address.trim() } : {}),
+      if (!otpSent) {
+        await handleSendOtp();
+        return;
+      }
+
+      if (!/^\d{6}$/.test(otp.trim())) {
+        setError('Please enter the 6-digit OTP sent to your email.');
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const res = await fetch(`${API_BASE}/api/auth/new`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            first_name: valid.trimmedFirst,
+            last_name: valid.trimmedLast,
+            email: valid.trimmedEmail,
+            password,
+            mobile: valid.trimmedMobile,
+            ...(address.trim() ? { address: address.trim() } : {}),
+            otp: otp.trim(),
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Registration failed');
         }
-      : {
-          email: email.trim(),
-          password,
-        };
+
+        if (data.token) {
+          localStorage.setItem('token', data.token);
+        }
+
+        if (data.user) {
+          localStorage.setItem('user', JSON.stringify(data.user));
+          window.dispatchEvent(new Event('storage'));
+          window.dispatchEvent(new Event('cartUpdated'));
+        }
+
+        setMessage(
+          data.message ||
+            'Email verified & account created! Redirecting to login...'
+        );
+        setPassword('');
+        setOtp('');
+        setOtpSent(false);
+        setTimeout(() => {
+          setIsRegister(false);
+          navigate('/login');
+        }, 1200);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       setLoading(true);
-      const res = await fetch(`${API_BASE}${endpoint}`, {
+      const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
       });
 
       const data = await res.json();
-
       if (!res.ok) {
         throw new Error(data.message || 'Authentication failed');
       }
@@ -61,25 +185,21 @@ function Auth({ mode = 'login' }) {
         window.dispatchEvent(new Event('cartUpdated'));
       }
 
-      if (isRegister) {
-        setMessage(
-          data.message ||
-            'Registration successful! Welcome email sent. Redirecting to login...'
-        );
-        setPassword('');
-        setTimeout(() => {
-          setIsRegister(false);
-          navigate('/login');
-        }, 1200);
-      } else {
-        setMessage(data.message || 'Login successful!');
-        navigate('/shop');
-      }
+      setMessage(data.message || 'Login successful!');
+      navigate('/shop');
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const resetRegisterOtpState = () => {
+    setOtpSent(false);
+    setOtp('');
+    setCooldown(0);
+    setError('');
+    setMessage('');
   };
 
   return (
@@ -88,7 +208,7 @@ function Auth({ mode = 'login' }) {
         <h1>{isRegister ? 'Create Account' : 'Welcome Back'}</h1>
         <p className="auth-subtitle">
           {isRegister
-            ? 'Join ShopperZone to explore curated fashion collections.'
+            ? 'Verify your email with a 6-digit OTP to create your account.'
             : 'Sign in to access your ShopperZone account.'}
         </p>
 
@@ -104,6 +224,9 @@ function Auth({ mode = 'login' }) {
                     placeholder="First name"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
+                    disabled={otpSent}
+                    pattern="[A-Za-z\s'\-]{2,50}"
+                    title="Only letters, spaces, hyphens, or apostrophes allowed"
                     required
                   />
                 </div>
@@ -116,6 +239,9 @@ function Auth({ mode = 'login' }) {
                     placeholder="Last name"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
+                    disabled={otpSent}
+                    pattern="[A-Za-z\s'\-]{2,50}"
+                    title="Only letters, spaces, hyphens, or apostrophes allowed"
                     required
                   />
                 </div>
@@ -126,9 +252,13 @@ function Auth({ mode = 'login' }) {
                 <input
                   id="mobile"
                   type="tel"
-                  placeholder="Enter mobile number"
+                  placeholder="Enter 10-digit mobile number"
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
+                  disabled={otpSent}
+                  pattern="[6-9][0-9]{9}"
+                  maxLength={10}
+                  title="Enter a valid 10-digit Indian mobile number"
                   required
                 />
               </div>
@@ -141,6 +271,7 @@ function Auth({ mode = 'login' }) {
                   placeholder="Enter full address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
+                  disabled={otpSent}
                 />
               </div>
             </>
@@ -154,6 +285,7 @@ function Auth({ mode = 'login' }) {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={isRegister && otpSent}
               required
             />
           </div>
@@ -166,20 +298,66 @@ function Auth({ mode = 'login' }) {
               placeholder="Enter password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              disabled={isRegister && otpSent}
               required
             />
           </div>
 
+          {isRegister && otpSent && (
+            <div className="auth-field">
+              <label htmlFor="otp">Email OTP (6 digits)</label>
+              <input
+                id="otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Enter 6-digit OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                required
+              />
+              <div className="auth-otp-actions">
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  disabled={cooldown > 0 || sendingOtp}
+                  onClick={handleSendOtp}
+                >
+                  {sendingOtp
+                    ? 'Sending...'
+                    : cooldown > 0
+                    ? `Resend OTP in ${cooldown}s`
+                    : 'Resend OTP'}
+                </button>
+                <button
+                  type="button"
+                  className="auth-link-btn"
+                  onClick={resetRegisterOtpState}
+                >
+                  Change Details
+                </button>
+              </div>
+            </div>
+          )}
+
           {error && <p className="auth-error">{error}</p>}
           {message && <p className="auth-success">{message}</p>}
 
-          <button type="submit" className="auth-btn" disabled={loading}>
+          <button
+            type="submit"
+            className="auth-btn"
+            disabled={loading || sendingOtp}
+          >
             {loading
               ? isRegister
-                ? 'Creating account...'
+                ? 'Verifying & creating...'
                 : 'Signing in...'
               : isRegister
-              ? 'Register'
+              ? otpSent
+                ? 'Verify & Create Account'
+                : sendingOtp
+                ? 'Sending OTP...'
+                : 'Send OTP'
               : 'Login'}
           </button>
         </form>
@@ -191,8 +369,7 @@ function Auth({ mode = 'login' }) {
             className="auth-link-btn"
             onClick={() => {
               setIsRegister((prev) => !prev);
-              setError('');
-              setMessage('');
+              resetRegisterOtpState();
             }}
           >
             {isRegister ? 'Login' : 'Register'}

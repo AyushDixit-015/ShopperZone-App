@@ -1,6 +1,11 @@
 const User = require('../models/userModel');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
+const crypto = require('crypto');
+const Otp = require('../models/otpModel');
+
+const NAME_REGEX = /^[A-Za-z\s'-]{2,50}$/;
+const MOBILE_REGEX = /^[6-9]\d{9}$/;
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -11,7 +16,24 @@ const transporter = nodemailer.createTransport({
 });
 
 const register = async (req, res) => {
-  const { first_name, last_name, email, password, mobile, address } = req.body;
+  const { first_name, last_name, email, password, mobile, address, otp } = req.body;
+
+  const trimmedFirst = String(first_name || '').trim();
+  const trimmedLast = String(last_name || '').trim();
+  const trimmedMobile = String(mobile || '').trim();
+
+  if (!NAME_REGEX.test(trimmedFirst) || !NAME_REGEX.test(trimmedLast)) {
+    return res.status(400).json({
+      message:
+        'First name and last name must contain only letters (2–50 characters).',
+    });
+  }
+
+  if (!MOBILE_REGEX.test(trimmedMobile)) {
+    return res.status(400).json({
+      message: 'Please enter a valid 10-digit mobile number.',
+    });
+  }
 
   try {
     const existingUser = await User.findOne({ email });
@@ -22,12 +44,33 @@ const register = async (req, res) => {
       });
     }
 
+    if (!otp || !/^\d{6}$/.test(String(otp).trim())) {
+      return res.status(400).json({ message: 'Please enter a valid 6-digit OTP.' });
+    }
+
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const otpRecord = await Otp.findOne({ email: normalizedEmail });
+    if (!otpRecord) {
+      return res.status(400).json({ message: 'OTP expired or not found. Please resend OTP.' });
+    }
+
+    const incomingHash = crypto
+      .createHash('sha256')
+      .update(String(otp).trim())
+      .digest('hex');
+
+    if (incomingHash !== otpRecord.otpHash) {
+      return res.status(400).json({ message: 'Invalid OTP. Please try again.' });
+    }
+
+    await Otp.deleteMany({ email: normalizedEmail });
+
     const newUser = new User({
-      first_name,
-      last_name,
+      first_name: trimmedFirst,
+      last_name: trimmedLast,
       email,
       password,
-      mobile,
+      mobile: trimmedMobile,
       address,
     });
 
@@ -124,7 +167,47 @@ const login = async (req, res) => {
   }
 };
 
+const sendOtp = async (req, res) => {
+  try {
+    const email = String(req.body.email || '').trim().toLowerCase();
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(409).json({ message: 'You are already registered' });
+    }
+
+    const otp = crypto.randomInt(100000, 999999).toString();
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+
+    await Otp.deleteMany({ email }); // purana OTP hata do
+    await Otp.create({ email, otpHash });
+
+    await transporter.sendMail({
+      from: `"ShopperZone" <${process.env.EMAIL_USER}>`,
+      to: email,
+      subject: 'Your ShopperZone Verification OTP',
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;color:#222;">
+          <h2>Email Verification</h2>
+          <p>Use this 6-digit OTP to complete your ShopperZone registration:</p>
+          <h1 style="letter-spacing:6px;background:#f5f5f5;padding:12px;text-align:center;">${otp}</h1>
+          <p>This OTP is valid for 10 minutes. Do not share it with anyone.</p>
+        </div>
+      `,
+    });
+
+    res.status(200).json({ message: 'OTP sent to your email' });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to send OTP', error: err.message });
+  }
+};
+
+
 module.exports = {
   register,
   login,
+  sendOtp
 };
