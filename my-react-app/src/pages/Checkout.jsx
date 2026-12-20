@@ -12,6 +12,9 @@ const MOBILE_REGEX = /^[6-9]\d{9}$/;
 const PINCODE_REGEX = /^\d{6}$/;
 const CITY_REGEX = /^[A-Za-z\s,.'-]{2,80}$/;
 
+const PAYMENT_RAZORPAY = 'Razorpay (Test)';
+const PAYMENT_SIMULATED = 'UPI / Card (Simulated)';
+const PAYMENT_COD = 'Cash on Delivery';
 
 function Checkout() {
   const navigate = useNavigate();
@@ -37,7 +40,7 @@ function Checkout() {
   const [street, setStreet] = useState(storedUser?.address || '');
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('UPI / Card (Simulated)');
+  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_RAZORPAY);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -105,10 +108,10 @@ function Checkout() {
                 downloadOrderInvoicePdf(
                   placedOrder,
                   fullName.trim() ||
-                  [storedUser?.first_name, storedUser?.last_name]
-                    .filter(Boolean)
-                    .join(' ') ||
-                  'Customer'
+                    [storedUser?.first_name, storedUser?.last_name]
+                      .filter(Boolean)
+                      .join(' ') ||
+                    'Customer'
                 )
               }
             >
@@ -186,6 +189,29 @@ function Checkout() {
     return sum + price * Number(item.quantity || 1);
   }, 0);
 
+  const placeBackendOrder = async (shippingAddress, paymentDetails = {}) => {
+    const res = await fetch(`${API_BASE}/api/orders/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        shippingAddress,
+        paymentMethod,
+        ...paymentDetails,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || 'Could not place order');
+    }
+
+    window.dispatchEvent(new Event('cartUpdated'));
+    setPlacedOrder(data.order || data);
+  };
+
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
     setError('');
@@ -216,11 +242,6 @@ function Checkout() {
       return;
     }
 
-    if (!trimmedCity) {
-      setError('Please enter your city and state.');
-      return;
-    }
-
     if (!PINCODE_REGEX.test(trimmedPincode)) {
       setError('Please enter a valid 6-digit pincode.');
       return;
@@ -234,30 +255,95 @@ function Checkout() {
       `PIN: ${trimmedPincode}`,
       `Payment: ${paymentMethod}`,
     ];
-
     const shippingAddress = addressParts.join(', ');
 
     try {
       setSubmitting(true);
-      const res = await fetch(`${API_BASE}/api/orders/checkout`, {
+
+      if (paymentMethod !== PAYMENT_RAZORPAY) {
+        await placeBackendOrder(shippingAddress);
+        return;
+      }
+
+      if (!window.Razorpay) {
+        throw new Error('Razorpay checkout SDK did not load. Check your internet or refresh.');
+      }
+
+      // 1. Backend se Razorpay order ID mango
+      const orderRes = await fetch(`${API_BASE}/api/payments/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ shippingAddress }),
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Could not place order');
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
+        throw new Error(orderData.message || 'Could not initiate Razorpay order');
       }
 
-      window.dispatchEvent(new Event('cartUpdated'));
-      setPlacedOrder(data.order || data);
+      // 2. Razorpay Test Checkout modal open karo
+      const options = {
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'ShopperZone',
+        description: 'Order Payment (Test Mode)',
+        order_id: orderData.orderId,
+        prefill: {
+          name: trimmedName,
+          contact: trimmedMobile,
+          email: storedUser?.email || '',
+        },
+        theme: { color: '#3b281e' },
+        handler: async (response) => {
+          try {
+            // 3. Signature verify karo
+            const verifyRes = await fetch(`${API_BASE}/api/payments/verify`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.verified) {
+              throw new Error(verifyData.message || 'Payment verification failed');
+            }
+
+            // 4. Verified payment ke baad order place karo
+            await placeBackendOrder(shippingAddress, {
+              paymentStatus: 'Paid (Razorpay Test)',
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+            });
+          } catch (verifyErr) {
+            setError(verifyErr.message);
+          } finally {
+            setSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+            setError('Payment was cancelled before completion.');
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (resp) => {
+        setSubmitting(false);
+        setError(resp?.error?.description || 'Razorpay test payment failed.');
+      });
+      rzp.open();
     } catch (err) {
       setError(err.message);
-    } finally {
       setSubmitting(false);
     }
   };
@@ -354,7 +440,7 @@ function Checkout() {
 
           <h2 className="checkout-subheading">Payment Method</h2>
           <div className="payment-options">
-            {['UPI / Card (Simulated)', 'Cash on Delivery'].map((method) => (
+            {[PAYMENT_RAZORPAY, PAYMENT_SIMULATED, PAYMENT_COD].map((method) => (
               <label
                 key={method}
                 className={`payment-option ${paymentMethod === method ? 'active' : ''}`}
@@ -375,7 +461,11 @@ function Checkout() {
 
           <button type="submit" className="auth-btn" disabled={submitting}>
             {submitting
-              ? 'Placing Order...'
+              ? paymentMethod === PAYMENT_RAZORPAY
+                ? 'Opening Razorpay...'
+                : 'Placing Order...'
+              : paymentMethod === PAYMENT_RAZORPAY
+              ? `Pay with Razorpay • ₹${subtotal.toLocaleString('en-IN')}`
               : `Place Order • ₹${subtotal.toLocaleString('en-IN')}`}
           </button>
         </form>
