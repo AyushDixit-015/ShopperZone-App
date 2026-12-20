@@ -14,24 +14,58 @@ const order = require('./routes/orderRouter');
 const paymentRouter = require('./routes/paymentRouter');
 
 const mongodb = process.env.MONGODB_URI;
-if (mongodb && mongoose.connection.readyState === 0) {
-  mongoose
-    .connect(mongodb)
-    .then(() => console.log('Connected!'))
-    .catch((err) => console.error('MongoDB connection error:', err.message));
-}
 
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
-app.options(/.*/, cors());
+let connectionPromise = null;
+const connectDB = async () => {
+  if (!mongodb) {
+    throw new Error('MONGODB_URI is not configured');
+  }
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (!connectionPromise) {
+    mongoose.set('bufferCommands', false);
+    connectionPromise = mongoose
+      .connect(mongodb, {
+        serverSelectionTimeoutMS: 10000,
+        maxPoolSize: 10,
+      })
+      .then((conn) => {
+        console.log('Connected to MongoDB!');
+        return conn;
+      })
+      .catch((err) => {
+        connectionPromise = null;
+        throw err;
+      });
+  }
+  return connectionPromise;
+};
+
+const corsOptions = {
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 
 app.use(express.json());
+
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.error('MongoDB connection error:', err.message);
+    res.status(503).json({
+      message: 'Database connection failed',
+      error: err.message,
+    });
+  }
+});
 
 app.get('/', (req, res) => {
   res.send('Hello from the home page');
@@ -53,9 +87,18 @@ app.use('/api/orders', order);
 app.use('/api/payments', paymentRouter);
 
 if (!process.env.VERCEL) {
-  app.listen(port, () => {
-    console.log(`server is running on port ${port}`);
-  });
+  connectDB()
+    .then(() => {
+      app.listen(port, () => {
+        console.log(`server is running on port ${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Startup MongoDB error:', err.message);
+      app.listen(port, () => {
+        console.log(`server is running on port ${port} (DB disconnected)`);
+      });
+    });
 }
 
 module.exports = app;
