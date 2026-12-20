@@ -12,7 +12,7 @@ const MOBILE_REGEX = /^[6-9]\d{9}$/;
 const PINCODE_REGEX = /^\d{6}$/;
 const CITY_REGEX = /^[A-Za-z\s,.'-]{2,80}$/;
 
-const PAYMENT_RAZORPAY = 'Razorpay (Test)';
+const PAYMENT_RAZORPAY = 'Razorpay';
 const PAYMENT_SIMULATED = 'UPI / Card (Simulated)';
 const PAYMENT_COD = 'Cash on Delivery';
 
