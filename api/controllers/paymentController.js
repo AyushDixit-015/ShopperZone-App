@@ -2,13 +2,23 @@ const crypto = require('crypto');
 const Razorpay = require('razorpay');
 const Cart = require('../models/cartModel');
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+const getRazorpayClient = () => {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+  if (!keyId || !keySecret) {
+    throw new Error('Razorpay keys are not configured on the server');
+  }
+
+  return new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+};
 
 const createRazorpayOrder = async (req, res) => {
   try {
+    const razorpay = getRazorpayClient();
     const userId = req.userId || req.user?.userId || req.user?._id;
     const cart = await Cart.findOne({ userId }).populate('items.productId');
 
@@ -28,7 +38,7 @@ const createRazorpayOrder = async (req, res) => {
     }
 
     const order = await razorpay.orders.create({
-      amount: Math.round(subtotal * 100), // INR -> paise
+      amount: Math.round(subtotal * 100),
       currency: 'INR',
       receipt: `sz_${Date.now()}`,
       notes: { userId: String(userId) },
@@ -55,7 +65,7 @@ const verifyRazorpayPayment = async (req, res) => {
 
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '')
       .update(body)
       .digest('hex');
 
